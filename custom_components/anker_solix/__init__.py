@@ -17,6 +17,8 @@ from homeassistant.const import (
     CONF_SCAN_INTERVAL,
     CONF_TIMEOUT,
     CONF_USERNAME,
+    MAJOR_VERSION,
+    MINOR_VERSION,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError
@@ -130,7 +132,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ):
         # device is already registered for another account, abort configuration
         entry.async_cancel_retry_setup()
-        # Create issue in frontend
+        # Home Assistant added config entry links for repairs in 2026.11.
+        issue_options = {}
+        if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+            issue_options["config_entry_id"] = entry.entry_id
         ir.async_create_issue(
             hass,
             DOMAIN,
@@ -145,6 +150,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 SHARED_ACCOUNT: str(shared_cfg.data.get("username")),
                 CONF_NAME: str(shared_cfg.title),
             },
+            **issue_options,
         )
         raise ConfigEntryError(
             api_client.AnkerSolixApiClientError(

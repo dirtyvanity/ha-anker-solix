@@ -206,6 +206,8 @@ If you configure multiple integration hubs, it is important that NO devices are 
 
 ![Repair issue][repair-issue-img]
 
+On Home Assistant 2026.11 and later, the repair links to the hub that could not load because its devices are already registered with another hub.
+
 You cannot repair the issue automatically, you can only ignore it. The repair issue will be deleted again once you resolved the device sharing across the configured hubs as reported in the issue, and all remaining integration hubs are (re-) loaded successfully. The simplest solution will be to delete one of the two hubs sharing the devices.
 
 ### Previous work around to overcome parallel usage restriction of owner account (NO longer required since August 2025)
