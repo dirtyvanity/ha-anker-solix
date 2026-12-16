@@ -133,13 +133,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # device is already registered for another account, abort configuration
         entry.async_cancel_retry_setup()
         # Home Assistant added config entry links for repairs in 2026.11.
+        issue_id = "duplicate_devices"
         issue_options = {}
         if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+            issue_id = f"duplicate_devices_{entry.entry_id}"
             issue_options["config_entry_id"] = entry.entry_id
         ir.async_create_issue(
             hass,
             DOMAIN,
-            "duplicate_devices",
+            issue_id,
             is_fixable=False,
             is_persistent=True,
             issue_domain=DOMAIN,
@@ -177,14 +179,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry=entry,
         options=entry.options.copy() | {REGISTERED_EXCLUDES: list(registered_excludes)},
     )
-    # Clear old issue if last enabled config loads successfully
-    entries = hass.config_entries.async_entries(DOMAIN, include_disabled=False)
-    active = hass.data.get(DOMAIN) or []
-    if len(active) >= len(entries):
-        ir.async_delete_issue(hass, DOMAIN, "duplicate_devices")
 
     # forward to platform to create entities
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _clear_shared_device_repair(hass, entry)
     return True
 
 
@@ -289,7 +287,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Handle removal of an entry. The config entry is deleted from hass.config_entries before this is called."""
-    # Clear old issue if remaining configs are all loaded
+    _clear_shared_device_repair(hass, entry)
+
+
+def _clear_shared_device_repair(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Clear this hub's repair and retire the legacy issue once all hubs load."""
+    if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+        ir.async_delete_issue(hass, DOMAIN, f"duplicate_devices_{entry.entry_id}")
+
     entries = hass.config_entries.async_entries(DOMAIN, include_disabled=False)
     active = hass.data.get(DOMAIN) or []
     if len(active) >= len(entries):
